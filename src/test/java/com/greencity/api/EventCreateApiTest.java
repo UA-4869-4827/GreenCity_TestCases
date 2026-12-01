@@ -45,9 +45,9 @@ public class EventCreateApiTest extends AuthenticatedApiTestRunner {
     void authorCreatesEventSuccessfully() {
         AddEventRequestDto request = EventTestData.validEvent();
 
-        Response createResponse = authorizedEventsClient.create(request);
+        Response createResponse = authorizedEventsClient.createV2(request);
         assertEquals(201, createResponse.statusCode(),
-                "Unexpected status for POST /events. Body: " + createResponse.asString());
+                "Unexpected status for POST /events/createV2. Body: " + createResponse.asString());
 
         Long eventId = createResponse.jsonPath().getLong("id");
         assertNotNull(eventId, "Response has no event id");
@@ -93,7 +93,7 @@ public class EventCreateApiTest extends AuthenticatedApiTestRunner {
     @ParameterizedTest(name = "[Create Event][API] Invalid payload returns 400: {0}")
     @MethodSource("invalidPayloads")
     void invalidPayloadReturnsBadRequest(String caseName, AddEventRequestDto payload) {
-        Response response = authorizedEventsClient.create(payload);
+        Response response = authorizedEventsClient.createV2(payload);
 
         if (response.statusCode() == 201) {
             createdEventIds.add(response.jsonPath().getLong("id"));

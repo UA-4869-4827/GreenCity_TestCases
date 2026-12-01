@@ -4,6 +4,17 @@ UI test project for [GreenCity](https://www.greencity.cx.ua/#/greenCity).
 
 The **Page Object Model is already in place**. Student work is to implement the GitHub test cases (issues) as JUnit tests that go through those page objects — not to rebuild the POM, and not to use raw Selenium in tests.
 
+## Documentation
+
+Full architecture and testing guides live in **[`docs/`](docs/README.md)**:
+
+- [Architecture](docs/architecture.md)
+- [UI testing](docs/ui-testing.md)
+- [API testing](docs/api-testing.md)
+- [Configuration](docs/configuration.md)
+- [Allure](docs/allure.md)
+- [Logging](docs/logging.md)
+
 ## Technologies
 
 - **Java 21**
@@ -40,7 +51,7 @@ copy src\test\resources\config.properties.example src\test\resources\config.prop
 Important keys:
 
 ```properties
-base.ui.url=https://www.greencity.cx.ua/#/
+base.ui.url=https://www.greencity.cx.ua/#/greenCity/
 implicitWait=0
 explicitWait=10
 locale=en
@@ -232,9 +243,16 @@ Do not add a `SignInPage`. Auth is `homePage.getHeader().clickSignIn()` (or `log
 
 ## Allure
 
+Rules for annotations, `@Step`, and the report: [docs/allure.md](docs/allure.md).
+
+The example is on the existing sample tests, not a new class:
+
+- UI: `src/test/java/com/greencity/ui/BaseTest.java` — `@Epic("UI")`, `@Feature("Home")`, and `@Story`, `@Severity`, `@DisplayName`, `@Description` on the test
+- API: `src/test/java/com/greencity/api/EcoNewsApiSmokeTest.java` — `@Epic("API")`, `@Feature("Eco News")`, and the same method annotations
+
 ```bash
-mvn test
-allure serve target/allure-results
+mvn clean -Dtest=BaseTest,EcoNewsApiSmokeTest test
+mvn allure:serve
 ```
 
 ## Requirements

@@ -12,12 +12,17 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
 public class EcoNewsPage extends BasePage {
 
+    private static final Logger LOG = LoggerFactory.getLogger(EcoNewsPage.class);
+
     private static final String ECO_NEWS_HASH = "/#/greenCity/news";
+    private static final String CREATE_NEWS_HASH = "/#/greenCity/news/create-news";
 
     @Getter
     public enum NewsTag {
@@ -56,11 +61,23 @@ public class EcoNewsPage extends BasePage {
     @FindBy(css = "div.list-gallery")
     private List<WebElement> newsCards;
 
+    @FindBy(css = "div[matsnackbarlabel]")
+    private WebElement newsNotFoundMessage;
+
+    @FindBy(css = "li.list-view-li-active")
+    private List<WebElement> newsCardsListView;
+
     @FindBy(id = "create-button")
     private WebElement createNewsButton;
 
     @FindBy(xpath = "//span[@aria-label='table view']/parent::*")
     private WebElement viewModeRoot;
+
+    @FindBy(css = "h1")
+    private WebElement pageTitle;
+
+    @FindBy(css = "app-remaining-count h2")
+    private WebElement itemsFoundCounter;
 
     @Getter
     private final ViewModeToggleComponent viewModeToggle;
@@ -71,6 +88,7 @@ public class EcoNewsPage extends BasePage {
     }
 
     public EcoNewsPage open() {
+        LOG.info("Opening Eco news list");
         open(ECO_NEWS_HASH);
         return this;
     }
@@ -86,7 +104,10 @@ public class EcoNewsPage extends BasePage {
     }
 
     public EcoNewsPage filterBy(NewsTag tag) {
-        clickBy(By.xpath("//button[.//span[normalize-space()=" + xpathLiteral(tag.getText()) + "]]"));
+        LOG.debug("Filtering Eco news by {}", tag);
+        clickBy(By.xpath(
+                "//button[.//span[normalize-space()="
+                        + xpathLiteral(tag.getText()) + "]]"));
         return this;
     }
 
@@ -110,13 +131,36 @@ public class EcoNewsPage extends BasePage {
         return filterBy(NewsTag.ADS);
     }
 
+    // public boolean isFilterDisplayed(NewsTag tag) {
+    //     By filterLocator = By.xpath(
+    //             "//button[.//span[normalize-space()="
+    //                     + xpathLiteral(tag.getText()) + "]]");
+    //     return isElementDisplayed(filterLocator);
+    // }
+
+    // public boolean areAllFiltersDisplayed() {
+    //     return List.of(NewsTag.values()).stream()
+    //             .allMatch(this::isFilterDisplayed);
+    // }
+
     public EcoNewsPage openSearch() {
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("div.cdk-overlay-backdrop")));
         clickElement(searchButton);
         return this;
     }
 
     public EcoNewsPage searchNews(String text) {
-        typeText(locateSearchInput(), text);
+        LOG.info("Searching Eco news for '{}'", text);
+        WebElement input = locateSearchInput();
+        waitUntilElementVisible(input);
+        js.executeScript(
+                "const input = arguments[0];"
+                        + "input.focus();"
+                        + "input.value = arguments[1];"
+                        + "input.dispatchEvent(new Event('input', {bubbles: true}));",
+                input,
+                text);
         return this;
     }
 
@@ -165,15 +209,75 @@ public class EcoNewsPage extends BasePage {
         return driver.getCurrentUrl().matches(".*/greenCity/news/?$");
     }
 
+    public EcoNewsPage openDeletedNewsUrl(long newsId) {
+        LOG.info("Opening a deleted news url, id {}", newsId);
+        open(ECO_NEWS_HASH + "/" + newsId);
+        return this;
+    }
+
+    public boolean isNewsDisplayedByTitle(String title) {
+        By newsTitle = By.xpath(
+                "//app-news-list-gallery-view//h3[normalize-space()=" + xpathLiteral(title) + "]");
+        return !driver.findElements(newsTitle).isEmpty();
+    }
+
+    public String getNewsNotFoundMessageText() {
+        wait.until(ExpectedConditions.visibilityOf(newsNotFoundMessage));
+        return getElementText(newsNotFoundMessage).trim();
+    }
+
     public NewsCardComponent getNewsCard(int index) {
         return new NewsCardComponent(driver, getVisibleItem(newsCards, index));
     }
 
+    public String getItemsFoundCount() {
+        return getElementText(itemsFoundCounter);
+    }
+
+    public String waitForItemsFoundCountToChange(String previousCount) {
+        By itemsFoundCountLocator = By.cssSelector("app-remaining-count h2");
+
+        return wait.until(driver -> {
+            String currentCount = driver.findElement(itemsFoundCountLocator)
+                    .getText()
+                    .trim();
+            return !currentCount.equals(previousCount) ? currentCount : null;
+        });
+    }
+
+    public List<NewsCardComponent> getVisibleNewsCards() {
+        return newsCards.stream()
+                .map(element -> new NewsCardComponent(driver, element))
+                .toList();
+    }
+
+    public void waitUntilNewsCardsAreDisplayed() {
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("div.list-gallery")));
+    }
+
+    public void waitUntilSearchResultIsDisplayed(String searchQuery) {
+        By resultTitle = By.xpath(
+                "//div[contains(@class,'list-gallery')]"
+                        + "//h3[contains(normalize-space(), "
+                        + xpathLiteral(searchQuery)
+                        + ")]");
+
+        waitUntilElementPresent(resultTitle);
+    }
+
     private WebElement locateSearchInput() {
-        By locator = By.xpath("//input[@placeholder="
-                + xpathLiteral(UiMessage.NEWS_SEARCH_PLACEHOLDER.text()) + "]");
+        By locator = By.xpath(
+                "//input[@placeholder="
+                        + xpathLiteral(
+                                UiMessage.NEWS_SEARCH_PLACEHOLDER.text())
+                        + "]");
+
         waitUntilElementPresent(locator);
-        return driver.findElement(locator);
+        return driver.findElements(locator).stream()
+                .filter(WebElement::isDisplayed)
+                .findFirst()
+                .orElseGet(() -> driver.findElement(locator));
     }
 
     public List<String> getFilterLabels() {
@@ -187,7 +291,46 @@ public class EcoNewsPage extends BasePage {
         return getElementText(pageHeading);
     }
 
+    public boolean isPageHeadingDisplayed() {
+        return isElementDisplayed(pageHeading);
+    }
+
     public void waitForHeading(String expectedText) {
         wait.until(ExpectedConditions.textToBePresentInElement(pageHeading, expectedText));
+    }
+
+    public String getPageTitleText() {
+        return getElementText(pageTitle);
+    }
+
+    public boolean isItemsFoundCounterDisplayed() {
+        return isElementDisplayed(itemsFoundCounter);
+    }
+
+    public boolean isNewsCardDisplayed() {
+        waitUntilAllElementsVisible(newsCards);
+        return !newsCards.isEmpty();
+    }
+
+    public String getPageUrl() {
+        return getCurrentUrl();
+    }
+
+    public boolean isGalleryViewSelected() {
+        return viewModeToggle.isTableViewPressed();
+    }
+
+    public boolean isListViewSelected() {
+        return viewModeToggle.isListViewPressed();
+    }
+
+    public int getNewsCardsCount() {
+        wait.until(d -> !newsCards.isEmpty());
+        return newsCards.size();
+    }
+
+    public int getNewsCardsCountInListView() {
+        wait.until(d -> !newsCardsListView.isEmpty());
+        return newsCardsListView.size();
     }
 }
