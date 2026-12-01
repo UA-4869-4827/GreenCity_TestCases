@@ -23,8 +23,10 @@ public final class ApiAuth {
 
     public static SignInResponse signInAsSecondUser(TestValueProvider values) {
         AuthClient authClient = new AuthClient(values.getBaseUserApiUrl());
-        return authClient.signIn(
-                values.getSecondUserEmail(),
-                values.getSecondUserPassword());
+        return authClient.signIn(values.getSecondUserEmail(), values.getSecondUserPassword());
+    }
+
+    public static String accessTokenForSecondUser(TestValueProvider values) {
+        return signInAsSecondUser(values).getAccessToken();
     }
 }
