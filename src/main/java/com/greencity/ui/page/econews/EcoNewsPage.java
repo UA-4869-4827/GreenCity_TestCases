@@ -12,10 +12,14 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
 public class EcoNewsPage extends BasePage {
+
+    private static final Logger LOG = LoggerFactory.getLogger(EcoNewsPage.class);
 
     private static final String ECO_NEWS_HASH = "/#/greenCity/news";
     private static final String CREATE_NEWS_HASH = "/#/greenCity/news/create-news";
@@ -57,6 +61,9 @@ public class EcoNewsPage extends BasePage {
     @FindBy(css = "div.list-gallery")
     private List<WebElement> newsCards;
 
+    @FindBy(css = "div[matsnackbarlabel]")
+    private WebElement newsNotFoundMessage;
+
     @FindBy(css = "li.list-view-li-active")
     private List<WebElement> newsCardsListView;
 
@@ -81,6 +88,7 @@ public class EcoNewsPage extends BasePage {
     }
 
     public EcoNewsPage open() {
+        LOG.info("Opening Eco news list");
         open(ECO_NEWS_HASH);
         return this;
     }
@@ -96,6 +104,7 @@ public class EcoNewsPage extends BasePage {
     }
 
     public EcoNewsPage filterBy(NewsTag tag) {
+        LOG.debug("Filtering Eco news by {}", tag);
         clickBy(By.xpath(
                 "//button[.//span[normalize-space()="
                         + xpathLiteral(tag.getText()) + "]]"));
@@ -135,11 +144,14 @@ public class EcoNewsPage extends BasePage {
     // }
 
     public EcoNewsPage openSearch() {
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.cssSelector("div.cdk-overlay-backdrop")));
         clickElement(searchButton);
         return this;
     }
 
     public EcoNewsPage searchNews(String text) {
+        LOG.info("Searching Eco news for '{}'", text);
         WebElement input = locateSearchInput();
         waitUntilElementVisible(input);
         js.executeScript(
@@ -195,6 +207,23 @@ public class EcoNewsPage extends BasePage {
 
     public boolean isNewsListOpened() {
         return driver.getCurrentUrl().matches(".*/greenCity/news/?$");
+    }
+
+    public EcoNewsPage openDeletedNewsUrl(long newsId) {
+        LOG.info("Opening a deleted news url, id {}", newsId);
+        open(ECO_NEWS_HASH + "/" + newsId);
+        return this;
+    }
+
+    public boolean isNewsDisplayedByTitle(String title) {
+        By newsTitle = By.xpath(
+                "//app-news-list-gallery-view//h3[normalize-space()=" + xpathLiteral(title) + "]");
+        return !driver.findElements(newsTitle).isEmpty();
+    }
+
+    public String getNewsNotFoundMessageText() {
+        wait.until(ExpectedConditions.visibilityOf(newsNotFoundMessage));
+        return getElementText(newsNotFoundMessage).trim();
     }
 
     public NewsCardComponent getNewsCard(int index) {
