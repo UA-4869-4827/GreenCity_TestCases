@@ -10,12 +10,22 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.List;
-
+import io.qameta.allure.Description;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Issue;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
+import org.junit.jupiter.api.DisplayName;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Epic("UI")
+@Feature("Eco News")
+@DisplayName("Edit news")
 public class EditNewsTest extends AuthenticatedBaseTestRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(EditNewsTest.class);
@@ -56,6 +66,11 @@ public class EditNewsTest extends AuthenticatedBaseTestRunner {
     }
 
     @Test
+    @Story("Author sees the Edit button on own news")
+    @Severity(SeverityLevel.NORMAL)
+    @DisplayName("Edit button is visible to the author")
+    @Description("The author of a published news article sees the Edit button on the news details page.")
+    @Issue("104")
     void editButtonIsVisibleToAuthor() {
         LOG.info("Checking that the author sees the Edit button on own news");
         NewsDetailsPage news = createAndOpenNews();
@@ -64,6 +79,11 @@ public class EditNewsTest extends AuthenticatedBaseTestRunner {
     }
 
     @Test
+    @Story("Author opens the edit form of own news")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("Edit form is pre-filled with the news data")
+    @Description("The edit form opens with the title, content and tags of the news; author and date are shown but not editable.")
+    @Issue("107")
     void editFormIsPreFilledWithNewsData() {
         LOG.info("Opening the edit form of own news to check pre-filled data");
         CreateNewsPage editForm = createAndOpenNews().editNews();
