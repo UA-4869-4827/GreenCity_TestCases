@@ -7,7 +7,8 @@ import com.greencity.ui.page.econews.NewsDetailsPage;
 import com.greencity.ui.testrunners.AuthenticatedBaseTestRunner;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.List;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Edit news")
 public class EditNewsTest extends AuthenticatedBaseTestRunner {
 
+    private static final Logger LOG = LoggerFactory.getLogger(EditNewsTest.class);
     private static final String NEWS_CONTENT =
             "TestTest content for the edit news test, TestTest content for the edit news test.";
 
@@ -70,6 +72,7 @@ public class EditNewsTest extends AuthenticatedBaseTestRunner {
     @Description("The author of a published news article sees the Edit button on the news details page.")
     @Issue("104")
     void editButtonIsVisibleToAuthor() {
+        LOG.info("Checking that the author sees the Edit button on own news");
         NewsDetailsPage news = createAndOpenNews();
 
         assertTrue(news.isEditDisplayed(), "Edit button is not visible to the author");
@@ -82,6 +85,7 @@ public class EditNewsTest extends AuthenticatedBaseTestRunner {
     @Description("The edit form opens with the title, content and tags of the news; author and date are shown but not editable.")
     @Issue("107")
     void editFormIsPreFilledWithNewsData() {
+        LOG.info("Opening the edit form of own news to check pre-filled data");
         CreateNewsPage editForm = createAndOpenNews().editNews();
 
         assertAll("Edit form is opened",

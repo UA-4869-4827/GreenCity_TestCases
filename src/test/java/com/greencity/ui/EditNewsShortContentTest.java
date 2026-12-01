@@ -5,8 +5,6 @@ import com.greencity.ui.page.econews.CreateNewsPage;
 import com.greencity.ui.page.econews.EcoNewsPage;
 import com.greencity.ui.page.econews.NewsDetailsPage;
 import com.greencity.ui.testrunners.AuthenticatedBaseTestRunner;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -14,7 +12,11 @@ import io.qameta.allure.Issue;
 import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Edit news - content length validation")
 public class EditNewsShortContentTest extends AuthenticatedBaseTestRunner {
 
+    private static final Logger LOG = LoggerFactory.getLogger(EditNewsShortContentTest.class);
     private static final String ORIGINAL_CONTENT =
             "Original article content is long enough to meet the minimum length requirement.";
     private static final String SHORT_CONTENT = "Too short";
@@ -37,6 +40,7 @@ public class EditNewsShortContentTest extends AuthenticatedBaseTestRunner {
     @Description("Entering content under the 20-character minimum shows the validation hint and disables Edit; the saved content stays unchanged.")
     @Issue("109")
     void authorCannotSubmitNewsWithContentShorterThanTwentyCharacters() {
+        LOG.info("Editing own news with content shorter than 20 characters");
         new EcoNewsPage(driver)
                 .open()
                 .createNews()
